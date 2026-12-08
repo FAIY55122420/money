@@ -75,7 +75,9 @@ textarea{height:130px;font-size:13px;font-family:ui-monospace,monospace}
     <div class="n" id="bal">0</div>
     <div class="row2"><div><small>ລາຍຮັບ</small><b id="sin">0</b></div><div><small>ລາຍຈ່າຍ</small><b id="sex">0</b></div></div>
   </div>
-  <div id="list"></div>
+  <div id="bud"></div>
+<div id="cats"></div>
+<div id="list"></div>
 </div>
 <div id="sv" hidden></div>
   <div class="foot"><button id="openBk">ສຳຮອງ / ນຳເຂົ້າຂໍ້ມູນ</button></div>
@@ -115,12 +117,17 @@ textarea{height:130px;font-size:13px;font-family:ui-monospace,monospace}
   <label for="aamt">ຈຳນວນເງິນ (ກີບ)</label><input id="aamt" type="text" inputmode="numeric" autocomplete="off" style="font-size:26px;font-weight:600">
   <div class="msg" id="aerr" style="color:var(--exp)"></div>
   <button class="btn" id="asave">ບັນທຶກ</button><button class="btn g" data-close>ຍົກເລີກ</button></div></div>
+<div class="sheet" id="sBud"><div class="panel"><b>ງົບປະມານລາຍເດືອນ</b>
+  <p class="note">ຈຳນວນເງິນສູງສຸດທີ່ຕ້ອງການໃຊ້ຕໍ່ເດືອນ. ໃຊ້ກັບທຸກເດືອນ.</p>
+  <label for="bamt">ຈຳນວນເງິນ (ກີບ)</label><input id="bamt" type="text" inputmode="numeric" autocomplete="off" style="font-size:26px;font-weight:600">
+  <div class="msg" id="berr" style="color:var(--exp)"></div>
+  <button class="btn" id="bsave">ບັນທຶກ</button><button class="btn g r" id="bdel">ລຶບງົບປະມານ</button><button class="btn g" data-close>ຍົກເລີກ</button></div></div>
 <script>
 (function(){
 var KEY="lao-money-v1",mem=null;
 var CAT={exp:["ອາຫານ","ເດີນທາງ","ຊື້ເຄື່ອງ","ໃບບິນ","ບັນເທີງ","ສຸຂະພາບ","ອື່ນໆ"],inc:["ເງິນເດືອນ","ຂາຍເຄື່ອງ","ໄດ້ຮັບ","ອື່ນໆ"]};
 var MN=["ມັງກອນ","ກຸມພາ","ມີນາ","ເມສາ","ພຶດສະພາ","ມິຖຸນາ","ກໍລະກົດ","ສິງຫາ","ກັນຍາ","ຕຸລາ","ພະຈິກ","ທັນວາ"];
-var tx=load(),type="exp",now=new Date(),vy=now.getFullYear(),vm=now.getMonth(),goals=loadG(),gAct=null;
+var tx=load(),type="exp",now=new Date(),vy=now.getFullYear(),vm=now.getMonth(),goals=loadG(),budget=loadB(),gAct=null;
 function $(i){return document.getElementById(i)}
 function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)||[]}catch(e){}return mem||[]}
 function save(){mem=tx;try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}}
@@ -128,7 +135,7 @@ function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function render(){
-  var p=vy+"-"+("0"+(vm+1)).slice(-2);
+  rb();var p=vy+"-"+("0"+(vm+1)).slice(-2);
   $("mlabel").textContent=MN[vm]+" "+vy;
   var m=tx.filter(function(t){return t.date.indexOf(p)===0}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
   var i=0,e=0;m.forEach(function(t){t.type==="inc"?i+=t.amt:e+=t.amt});
@@ -172,7 +179,7 @@ $("copy").onclick=function(){
   try{navigator.clipboard.writeText(ta.value).then(ok,fb)}catch(e){fb()}
 };
 $("imp").onclick=function(){
-  try{var o=JSON.parse($("bk").value),a=Array.isArray(o)?o:o.tx;if(o&&o.goals)mergeGoals(o.goals);
+  try{var o=JSON.parse($("bk").value),a=Array.isArray(o)?o:o.tx;if(o&&o.goals)mergeGoals(o.goals);if(o&&o.budget>0){budget=+o.budget;saveB()}
     if(!Array.isArray(a))throw 0;
     var ids={};tx.forEach(function(t){ids[t.id]=1});var n=0;
     a.forEach(function(t){if(t&&t.date&&t.amt&&(t.type==="inc"||t.type==="exp")&&!ids[t.id]){tx.push({id:t.id||Date.now()+n,type:t.type,amt:+t.amt,cat:String(t.cat||"ອື່ນໆ"),note:String(t.note||""),date:String(t.date)});n++}});
@@ -182,11 +189,11 @@ $("imp").onclick=function(){
 var armed=0;
 $("wipe").onclick=function(){
   if(!armed){armed=1;this.textContent="ແຕະອີກຄັ້ງເພື່ອຢືນຢັນລຶບທັງໝົດ";var s=this;setTimeout(function(){armed=0;s.textContent="ລຶບຂໍ້ມູນທັງໝົດ"},4000);return}
-  tx=[];goals=[];save();saveG();armed=0;this.textContent="ລຶບຂໍ້ມູນທັງໝົດ";$("bk").value="[]";$("bmsg").textContent="ລຶບແລ້ວ.";render();rg();
+  tx=[];goals=[];budget=0;save();saveG();saveB();armed=0;this.textContent="ລຶບຂໍ້ມູນທັງໝົດ";$("bk").value="[]";$("bmsg").textContent="ລຶບແລ້ວ.";render();rg();
 };
 function loadG(){try{var r=localStorage.getItem("lao-money-goals-v1");if(r)return JSON.parse(r)||[]}catch(e){}return window._gm||[]}
 function saveG(){window._gm=goals;try{localStorage.setItem("lao-money-goals-v1",JSON.stringify(goals))}catch(e){}}
-function dump(){return JSON.stringify({v:2,tx:tx,goals:goals})}
+function dump(){return JSON.stringify({v:3,tx:tx,goals:goals,budget:budget})}
 function mergeGoals(a){var ids={};goals.forEach(function(g){ids[g.id]=1});a.forEach(function(g){if(g&&g.id&&g.name&&g.target&&!ids[g.id])goals.push({id:g.id,name:String(g.name),target:+g.target,saved:+g.saved||0,dl:String(g.dl||""),log:Array.isArray(g.log)?g.log:[]})});saveG()}
 function rg(){
   var tot=goals.reduce(function(s,g){return s+g.saved},0);
@@ -227,6 +234,35 @@ $("asave").onclick=function(){
   g.saved+=gAct.sign*a;var d=new Date();
   g.log=(g.log||[]).concat([{a:gAct.sign*a,d:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)}]).slice(-20);
   saveG();closeAll();rg()};
+var PAL=["#b4442f","#d9a62e","#2f7fb4","#7a4fb4","#1d7a4b","#b44f8f","#6b7a72"];
+function loadB(){try{return +localStorage.getItem("lao-money-budget-v1")||0}catch(e){return window._bm||0}}
+function saveB(){window._bm=budget;try{localStorage.setItem("lao-money-budget-v1",String(budget))}catch(e){}}
+function rb(){
+  var p=vy+"-"+("0"+(vm+1)).slice(-2),by={},e=0;
+  tx.forEach(function(t){if(t.type==="exp"&&t.date.indexOf(p)===0){by[t.cat]=(by[t.cat]||0)+t.amt;e+=t.amt}});
+  var h="";
+  if(!budget)h='<button class="btn g" id="setB" style="margin-top:12px">ຕັ້ງງົບປະມານລາຍເດືອນ</button>';
+  else{
+    var pc=Math.floor(e/budget*100),c=pc>=100?"var(--exp)":pc>=80?"#d9a62e":"var(--inc)",left=budget-e,n=new Date(),sub;
+    if(left<0)sub="ເກີນງົບ "+fmt(-left)+" ກີບ";
+    else{sub="ເຫຼືອ "+fmt(left)+" ກີບ";
+      if(vy===n.getFullYear()&&vm===n.getMonth()){var dl=new Date(vy,vm+1,0).getDate()-n.getDate()+1;sub+=" (ໃຊ້ໄດ້ມື້ລະ "+fmt(left/dl)+")"}}
+    h='<div class="goal"><div class="gt"><b>ງົບປະມານ</b><span style="color:'+c+'">'+pc+'%</span></div><div class="bar"><i style="width:'+Math.min(100,pc)+'%;background:'+c+'"></i></div><div class="gs">'+fmt(e)+' / '+fmt(budget)+' ກີບ</div><div class="gh">'+sub+'</div><div class="gb"><button class="b2" id="setB">ແກ້ໄຂງົບ</button></div></div>';
+  }
+  $("bud").innerHTML=h;
+  var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]}),mx=ks.length?by[ks[0]]:1,ch="";
+  if(ks.length){
+    ch='<div class="goal"><div class="gt"><b>ລາຍຈ່າຍແຕ່ລະໝວດ</b></div><div style="height:10px"></div>';
+    ks.forEach(function(k,i){var w=Math.max(3,Math.round(by[k]/mx*100));
+      ch+='<div class="gh" style="display:flex;justify-content:space-between"><span>'+esc(k)+'</span><span>'+fmt(by[k])+' · '+Math.round(by[k]/e*100)+'%</span></div><div class="bar" style="margin:4px 0 12px"><i style="width:'+w+'%;background:'+PAL[i%PAL.length]+'"></i></div>'});
+    ch+='</div>';
+  }
+  $("cats").innerHTML=ch;
+}
+$("bud").onclick=function(ev){if(ev.target.id!=="setB")return;$("bamt").value=budget?fmt(budget):"";$("berr").textContent="";$("bdel").style.display=budget?"":"none";open("sBud")};
+$("bamt").oninput=$("amt").oninput;
+$("bsave").onclick=function(){var a=+$("bamt").value.replace(/\D/g,"");if(!a){$("berr").textContent="ກະລຸນາໃສ່ຈຳນວນເງິນ.";return}budget=a;saveB();closeAll();render()};
+$("bdel").onclick=function(){budget=0;saveB();closeAll();render()};
 setType("exp");render();
 })();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
