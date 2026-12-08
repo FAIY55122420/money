@@ -56,10 +56,19 @@ textarea{height:130px;font-size:13px;font-family:ui-monospace,monospace}
 .foot button{border:0;background:none;color:var(--mute);font:14px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif;text-decoration:underline;min-height:44px}
 .note{font-size:13px;color:var(--mute);margin:6px 0}
 .msg{font-size:14px;color:var(--inc);min-height:20px;margin-top:6px}
+.tabs{margin-bottom:14px}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.gt{display:flex;justify-content:space-between;font-size:17px}.gt span{color:var(--inc);font-weight:600}
+.bar{height:10px;background:var(--bg);border-radius:9px;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--inc);border-radius:9px}
+.gs{font-weight:600}.gh{font-size:13px;color:var(--mute)}
+.gb{display:flex;gap:8px;margin-top:10px;align-items:center}
+.b2{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif}
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="seg tabs"><button id="tM" class="on">ລາຍຮັບ-ລາຍຈ່າຍ</button><button id="tS">ທ້ອນເງິນ</button></div>
+<div id="mv">
   <div class="mon"><button class="ib" id="prev" aria-label="ເດືອນກ່ອນ">‹</button><b id="mlabel"></b><button class="ib" id="next" aria-label="ເດືອນຕໍ່ໄປ">›</button></div>
   <div class="bal">
     <small>ຍອດເຫຼືອເດືອນນີ້ (ກີບ)</small>
@@ -67,6 +76,8 @@ textarea{height:130px;font-size:13px;font-family:ui-monospace,monospace}
     <div class="row2"><div><small>ລາຍຮັບ</small><b id="sin">0</b></div><div><small>ລາຍຈ່າຍ</small><b id="sex">0</b></div></div>
   </div>
   <div id="list"></div>
+</div>
+<div id="sv" hidden></div>
   <div class="foot"><button id="openBk">ສຳຮອງ / ນຳເຂົ້າຂໍ້ມູນ</button></div>
 </div>
 <button class="fab" id="add">+ ເພີ່ມລາຍການ</button>
@@ -94,12 +105,22 @@ textarea{height:130px;font-size:13px;font-family:ui-monospace,monospace}
   <button class="btn g" data-close>ປິດ</button>
 </div></div>
 
+<div class="sheet" id="sGoal"><div class="panel"><b>ເປົ້າໝາຍໃໝ່</b>
+  <label for="gn">ຊື່ເປົ້າໝາຍ</label><input id="gn" type="text" maxlength="40" placeholder="ເຊັ່ນ ຊື້ໂທລະສັບ">
+  <label for="gt">ຈຳນວນເງິນເປົ້າໝາຍ (ກີບ)</label><input id="gt" type="text" inputmode="numeric" autocomplete="off">
+  <label for="gd">ຢາກໄດ້ພາຍໃນເດືອນ (ບໍ່ບັງຄັບ)</label><input id="gd" type="month">
+  <div class="msg" id="gerr" style="color:var(--exp)"></div>
+  <button class="btn" id="gsave">ບັນທຶກເປົ້າໝາຍ</button><button class="btn g" data-close>ຍົກເລີກ</button></div></div>
+<div class="sheet" id="sAmt"><div class="panel"><b id="atitle"></b>
+  <label for="aamt">ຈຳນວນເງິນ (ກີບ)</label><input id="aamt" type="text" inputmode="numeric" autocomplete="off" style="font-size:26px;font-weight:600">
+  <div class="msg" id="aerr" style="color:var(--exp)"></div>
+  <button class="btn" id="asave">ບັນທຶກ</button><button class="btn g" data-close>ຍົກເລີກ</button></div></div>
 <script>
 (function(){
 var KEY="lao-money-v1",mem=null;
 var CAT={exp:["ອາຫານ","ເດີນທາງ","ຊື້ເຄື່ອງ","ໃບບິນ","ບັນເທີງ","ສຸຂະພາບ","ອື່ນໆ"],inc:["ເງິນເດືອນ","ຂາຍເຄື່ອງ","ໄດ້ຮັບ","ອື່ນໆ"]};
 var MN=["ມັງກອນ","ກຸມພາ","ມີນາ","ເມສາ","ພຶດສະພາ","ມິຖຸນາ","ກໍລະກົດ","ສິງຫາ","ກັນຍາ","ຕຸລາ","ພະຈິກ","ທັນວາ"];
-var tx=load(),type="exp",now=new Date(),vy=now.getFullYear(),vm=now.getMonth();
+var tx=load(),type="exp",now=new Date(),vy=now.getFullYear(),vm=now.getMonth(),goals=loadG(),gAct=null;
 function $(i){return document.getElementById(i)}
 function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)||[]}catch(e){}return mem||[]}
 function save(){mem=tx;try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}}
@@ -143,26 +164,69 @@ $("list").onclick=function(ev){
   if(b.className.indexOf("arm")<0){b.className="del arm";b.textContent="ແຕະອີກຄັ້ງ";setTimeout(function(){if(b.isConnected){b.className="del";b.textContent="ລຶບ"}},3000);return}
   var id=+b.getAttribute("data-id");tx=tx.filter(function(t){return t.id!==id});save();render();
 };
-$("openBk").onclick=function(){$("bk").value=JSON.stringify(tx);$("bmsg").textContent="";open("sBk")};
+$("openBk").onclick=function(){$("bk").value=dump();$("bmsg").textContent="";open("sBk")};
 $("copy").onclick=function(){
-  var ta=$("bk");ta.value=JSON.stringify(tx);
+  var ta=$("bk");ta.value=dump();
   function ok(){$("bmsg").textContent="ສຳເນົາແລ້ວ. ວາງໄວ້ໃນ Notes ເພື່ອເກັບຮັກສາ."}
   function fb(){ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);try{document.execCommand("copy");ok()}catch(e){$("bmsg").textContent="ກົດຄ້າງທີ່ຂໍ້ຄວາມ ແລ້ວເລືອກ “ສຳເນົາ”."}}
   try{navigator.clipboard.writeText(ta.value).then(ok,fb)}catch(e){fb()}
 };
 $("imp").onclick=function(){
-  try{var a=JSON.parse($("bk").value);
+  try{var o=JSON.parse($("bk").value),a=Array.isArray(o)?o:o.tx;if(o&&o.goals)mergeGoals(o.goals);
     if(!Array.isArray(a))throw 0;
     var ids={};tx.forEach(function(t){ids[t.id]=1});var n=0;
     a.forEach(function(t){if(t&&t.date&&t.amt&&(t.type==="inc"||t.type==="exp")&&!ids[t.id]){tx.push({id:t.id||Date.now()+n,type:t.type,amt:+t.amt,cat:String(t.cat||"ອື່ນໆ"),note:String(t.note||""),date:String(t.date)});n++}});
-    save();render();$("bmsg").textContent="ນຳເຂົ້າ "+n+" ລາຍການແລ້ວ."
+    save();render();rg();$("bmsg").textContent="ນຳເຂົ້າ "+n+" ລາຍການແລ້ວ."
   }catch(e){$("bmsg").textContent="ຂໍ້ມູນບໍ່ຖືກຮູບແບບ. ວາງຂໍ້ມູນສຳຮອງທີ່ສຳເນົາໄວ້."}
 };
 var armed=0;
 $("wipe").onclick=function(){
   if(!armed){armed=1;this.textContent="ແຕະອີກຄັ້ງເພື່ອຢືນຢັນລຶບທັງໝົດ";var s=this;setTimeout(function(){armed=0;s.textContent="ລຶບຂໍ້ມູນທັງໝົດ"},4000);return}
-  tx=[];save();armed=0;this.textContent="ລຶບຂໍ້ມູນທັງໝົດ";$("bk").value="[]";$("bmsg").textContent="ລຶບແລ້ວ.";render();
+  tx=[];goals=[];save();saveG();armed=0;this.textContent="ລຶບຂໍ້ມູນທັງໝົດ";$("bk").value="[]";$("bmsg").textContent="ລຶບແລ້ວ.";render();rg();
 };
+function loadG(){try{var r=localStorage.getItem("lao-money-goals-v1");if(r)return JSON.parse(r)||[]}catch(e){}return window._gm||[]}
+function saveG(){window._gm=goals;try{localStorage.setItem("lao-money-goals-v1",JSON.stringify(goals))}catch(e){}}
+function dump(){return JSON.stringify({v:2,tx:tx,goals:goals})}
+function mergeGoals(a){var ids={};goals.forEach(function(g){ids[g.id]=1});a.forEach(function(g){if(g&&g.id&&g.name&&g.target&&!ids[g.id])goals.push({id:g.id,name:String(g.name),target:+g.target,saved:+g.saved||0,dl:String(g.dl||""),log:Array.isArray(g.log)?g.log:[]})});saveG()}
+function rg(){
+  var tot=goals.reduce(function(s,g){return s+g.saved},0);
+  var h='<div class="bal"><small>ເງິນທ້ອນລວມ (ກີບ)</small><div class="n">'+fmt(tot)+'</div></div>';
+  if(!goals.length)h+='<div class="empty">ຍັງບໍ່ມີເປົ້າໝາຍ.<br>ແຕະ “ເປົ້າໝາຍໃໝ່” ເພື່ອເລີ່ມທ້ອນເງິນ.</div>';
+  goals.forEach(function(g){
+    var p=Math.min(100,Math.floor(g.saved/g.target*100)),rem=Math.max(0,g.target-g.saved),hint;
+    if(!rem)hint="ຄົບເປົ້າໝາຍແລ້ວ 🎉";
+    else if(g.dl){var n=new Date(),d=(+g.dl.slice(0,4)-n.getFullYear())*12+(+g.dl.slice(5,7)-1-n.getMonth());
+      hint=d<0?"ເກີນກຳນົດແລ້ວ, ຍັງຂາດ "+fmt(rem):"ຕ້ອງທ້ອນເດືອນລະ "+fmt(Math.ceil(rem/Math.max(1,d)))+" ເພື່ອໃຫ້ທັນ "+MN[+g.dl.slice(5,7)-1]+" "+g.dl.slice(0,4)}
+    else hint="ຍັງຂາດ "+fmt(rem);
+    var l=g.log&&g.log[g.log.length-1],id=' data-id="'+g.id+'"';
+    h+='<div class="goal"><div class="gt"><b>'+esc(g.name)+'</b><span>'+p+'%</span></div><div class="bar"><i style="width:'+p+'%"></i></div><div class="gs">'+fmt(g.saved)+' / '+fmt(g.target)+' ກີບ</div><div class="gh">'+hint+'</div>'+(l?'<div class="gh">ລ່າສຸດ: '+(l.a<0?"−":"+")+fmt(Math.abs(l.a))+' ('+l.d+')</div>':'')+'<div class="gb"><button class="b2" data-a="add"'+id+'>+ ເພີ່ມ</button><button class="b2" data-a="sub"'+id+'>ຖອນ</button><button class="del" data-a="del"'+id+'>ລຶບ</button></div></div>';
+  });
+  $("sv").innerHTML=h+'<button class="btn" id="newG">+ ເປົ້າໝາຍໃໝ່</button>';
+}
+function setTab(t){$("mv").hidden=t!=="m";$("sv").hidden=t!=="s";$("add").style.display=t==="m"?"":"none";$("tM").className=t==="m"?"on":"";$("tS").className=t==="s"?"on":"";if(t==="s")rg()}
+$("tM").onclick=function(){setTab("m")};$("tS").onclick=function(){setTab("s")};
+$("gt").oninput=$("aamt").oninput=$("amt").oninput;
+$("sv").onclick=function(ev){
+  var t=ev.target;
+  if(t.id==="newG"){$("gn").value="";$("gt").value="";$("gd").value="";$("gerr").textContent="";open("sGoal");return}
+  var a=t.getAttribute("data-a");if(!a)return;var id=+t.getAttribute("data-id");
+  if(a==="del"){
+    if(!t.classList.contains("arm")){t.classList.add("arm");t.textContent="ແຕະອີກຄັ້ງ";setTimeout(function(){if(t.isConnected){t.classList.remove("arm");t.textContent="ລຶບ"}},3000);return}
+    goals=goals.filter(function(g){return g.id!==id});saveG();rg();return}
+  gAct={id:id,sign:a==="add"?1:-1};$("atitle").textContent=a==="add"?"ເພີ່ມເງິນທ້ອນ":"ຖອນເງິນທ້ອນ";$("aamt").value="";$("aerr").textContent="";open("sAmt");setTimeout(function(){$("aamt").focus()},50)
+};
+$("gsave").onclick=function(){
+  var n=$("gn").value.trim(),t=+$("gt").value.replace(/\D/g,"");
+  if(!n||!t){$("gerr").textContent="ກະລຸນາໃສ່ຊື່ ແລະ ຈຳນວນເງິນເປົ້າໝາຍ.";return}
+  goals.push({id:Date.now(),name:n,target:t,saved:0,dl:$("gd").value||"",log:[]});saveG();closeAll();rg()};
+$("asave").onclick=function(){
+  var a=+$("aamt").value.replace(/\D/g,"");
+  if(!a){$("aerr").textContent="ກະລຸນາໃສ່ຈຳນວນເງິນ.";return}
+  var g=goals.filter(function(x){return x.id===gAct.id})[0];if(!g)return;
+  if(gAct.sign<0&&a>g.saved)a=g.saved;
+  g.saved+=gAct.sign*a;var d=new Date();
+  g.log=(g.log||[]).concat([{a:gAct.sign*a,d:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)}]).slice(-20);
+  saveG();closeAll();rg()};
 setType("exp");render();
 })();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
