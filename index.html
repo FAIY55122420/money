@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<title>ລາຍຮັບ-ລາຍຈ່າຍ</title>
+<meta name="claude:search" content="A private income and expense tracker in Lao. You add earnings and spending, see a monthly balance, and back up data by copying it. Everything is stored only in your own browser, nothing is sent anywhere. Similar to a simple budget or money diary app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ລາຍຮັບ-ຈ່າຍ">
+<meta name="theme-color" content="#1c2a24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-v2-180.png">
+<link rel="icon" href="icon-v2-192.png">
+<style>
+:root{--bg:#f2f4f0;--card:#fff;--ink:#1c2a24;--mute:#6b7a72;--line:#dde3dd;--inc:#1d7a4b;--exp:#b4442f;--acc:#1c2a24;--accfg:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--card:#1b241f;--ink:#e8eee9;--mute:#93a39a;--line:#2b3731;--inc:#5fd194;--exp:#f08a73;--acc:#e8eee9;--accfg:#121815}}
+:root[data-theme="dark"]{--bg:#121815;--card:#1b241f;--ink:#e8eee9;--mute:#93a39a;--line:#2b3731;--inc:#5fd194;--exp:#f08a73;--acc:#e8eee9;--accfg:#121815}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Lao","Lao Sangam MN",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+.mon{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mon b{font-size:18px;font-weight:600}
+.ib{border:1px solid var(--line);background:var(--card);color:var(--ink);width:44px;height:44px;border-radius:12px;font-size:18px;font-family:inherit}
+.bal{background:var(--acc);color:var(--accfg);border-radius:20px;padding:20px}
+.bal small{opacity:.7}
+.bal .n{font-size:34px;font-weight:800;line-height:1.2;word-break:break-all}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.row2 div{background:rgba(128,128,128,.18);border-radius:12px;padding:10px 12px}
+.row2 b{display:block;font-size:17px;font-weight:600}
+.day{margin:22px 0 6px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between}
+.it{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.it .t{flex:1;min-width:0}
+.it .t span{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .a{font-weight:600;white-space:nowrap}
+.inc{color:var(--inc)}.exp{color:var(--exp)}
+.del{border:0;background:none;color:var(--mute);font-size:13px;font-family:inherit;padding:8px;min-height:44px}
+.del.arm{color:var(--exp);font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--acc);color:var(--accfg);border:0;border-radius:999px;padding:0 28px;height:52px;font:600 16px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.panel{background:var(--card);width:100%;max-width:520px;margin:0 auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;color:var(--mute);height:42px;border-radius:9px;font:600 15px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px 12px;font:16px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif}
+input#amt{font-size:26px;font-weight:600}
+textarea{height:130px;font-size:13px;font-family:ui-monospace,monospace}
+.btn{width:100%;border:0;background:var(--acc);color:var(--accfg);height:50px;border-radius:14px;font:600 16px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif;margin-top:16px}
+.btn.g{background:var(--bg);color:var(--ink);border:1px solid var(--line);margin-top:8px}
+.btn.r{background:none;color:var(--exp);border:1px solid var(--exp)}
+.foot{text-align:center;margin-top:26px}
+.foot button{border:0;background:none;color:var(--mute);font:14px "Noto Sans Lao","Lao Sangam MN",system-ui,sans-serif;text-decoration:underline;min-height:44px}
+.note{font-size:13px;color:var(--mute);margin:6px 0}
+.msg{font-size:14px;color:var(--inc);min-height:20px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mon"><button class="ib" id="prev" aria-label="ເດືອນກ່ອນ">‹</button><b id="mlabel"></b><button class="ib" id="next" aria-label="ເດືອນຕໍ່ໄປ">›</button></div>
+  <div class="bal">
+    <small>ຍອດເຫຼືອເດືອນນີ້ (ກີບ)</small>
+    <div class="n" id="bal">0</div>
+    <div class="row2"><div><small>ລາຍຮັບ</small><b id="sin">0</b></div><div><small>ລາຍຈ່າຍ</small><b id="sex">0</b></div></div>
+  </div>
+  <div id="list"></div>
+  <div class="foot"><button id="openBk">ສຳຮອງ / ນຳເຂົ້າຂໍ້ມູນ</button></div>
+</div>
+<button class="fab" id="add">+ ເພີ່ມລາຍການ</button>
+
+<div class="sheet" id="sAdd"><div class="panel">
+  <div class="seg"><button id="tExp" class="on">ລາຍຈ່າຍ</button><button id="tInc">ລາຍຮັບ</button></div>
+  <label for="amt">ຈຳນວນເງິນ (ກີບ)</label>
+  <input id="amt" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+  <label for="cat">ໝວດ</label><select id="cat"></select>
+  <label for="note">ໝາຍເຫດ (ບໍ່ບັງຄັບ)</label><input id="note" type="text" maxlength="60">
+  <label for="date">ວັນທີ</label><input id="date" type="date">
+  <div class="msg" id="err" style="color:var(--exp)"></div>
+  <button class="btn" id="save">ບັນທຶກ</button>
+  <button class="btn g" data-close>ຍົກເລີກ</button>
+</div></div>
+
+<div class="sheet" id="sBk"><div class="panel">
+  <b>ສຳຮອງຂໍ້ມູນ</b>
+  <p class="note">ຂໍ້ມູນຖືກເກັບໄວ້ໃນໂທລະສັບເຄື່ອງນີ້ເທົ່ານັ້ນ ແລະ ບໍ່ຖືກສົ່ງໄປໃສ. ຖ້າລຶບປະຫວັດ Safari ຂໍ້ມູນອາດຫາຍ, ສະນັ້ນຄວນສຳເນົາໄວ້ເປັນໄລຍະ ແລ້ວວາງໃນ Notes.</p>
+  <textarea id="bk" aria-label="ຂໍ້ມູນສຳຮອງ"></textarea>
+  <button class="btn" id="copy">ສຳເນົາຂໍ້ມູນທັງໝົດ</button>
+  <button class="btn g" id="imp">ນຳເຂົ້າຈາກຂໍ້ຄວາມທີ່ວາງ</button>
+  <button class="btn g r" id="wipe">ລຶບຂໍ້ມູນທັງໝົດ</button>
+  <div class="msg" id="bmsg"></div>
+  <button class="btn g" data-close>ປິດ</button>
+</div></div>
+
+<script>
+(function(){
+var KEY="lao-money-v1",mem=null;
+var CAT={exp:["ອາຫານ","ເດີນທາງ","ຊື້ເຄື່ອງ","ໃບບິນ","ບັນເທີງ","ສຸຂະພາບ","ອື່ນໆ"],inc:["ເງິນເດືອນ","ຂາຍເຄື່ອງ","ໄດ້ຮັບ","ອື່ນໆ"]};
+var MN=["ມັງກອນ","ກຸມພາ","ມີນາ","ເມສາ","ພຶດສະພາ","ມິຖຸນາ","ກໍລະກົດ","ສິງຫາ","ກັນຍາ","ຕຸລາ","ພະຈິກ","ທັນວາ"];
+var tx=load(),type="exp",now=new Date(),vy=now.getFullYear(),vm=now.getMonth();
+function $(i){return document.getElementById(i)}
+function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)||[]}catch(e){}return mem||[]}
+function save(){mem=tx;try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}}
+function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function render(){
+  var p=vy+"-"+("0"+(vm+1)).slice(-2);
+  $("mlabel").textContent=MN[vm]+" "+vy;
+  var m=tx.filter(function(t){return t.date.indexOf(p)===0}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
+  var i=0,e=0;m.forEach(function(t){t.type==="inc"?i+=t.amt:e+=t.amt});
+  $("sin").textContent=fmt(i);$("sex").textContent=fmt(e);$("bal").textContent=(i-e<0?"−":"")+fmt(Math.abs(i-e));
+  if(!m.length){$("list").innerHTML='<div class="empty">ຍັງບໍ່ມີລາຍການໃນເດືອນນີ້.<br>ແຕະ “ເພີ່ມລາຍການ” ເພື່ອເລີ່ມບັນທຶກ.</div>';return}
+  var h="",last="";
+  m.forEach(function(t){
+    if(t.date!==last){last=t.date;var d=m.filter(function(x){return x.date===t.date}).reduce(function(s,x){return s+(x.type==="inc"?x.amt:-x.amt)},0);
+      h+='<div class="day"><span>'+t.date.slice(8)+" "+MN[+t.date.slice(5,7)-1]+'</span><span>'+(d<0?"−":"+")+fmt(Math.abs(d))+'</span></div>'}
+    h+='<div class="it"><div class="t"><b>'+esc(t.cat)+'</b><span>'+esc(t.note||"")+'</span></div><div class="a '+t.type+'">'+(t.type==="inc"?"+":"−")+fmt(t.amt)+'</div><button class="del" data-id="'+t.id+'">ລຶບ</button></div>';
+  });
+  $("list").innerHTML=h;
+}
+function setType(t){type=t;$("tExp").className=t==="exp"?"on":"";$("tInc").className=t==="inc"?"on":"";
+  $("cat").innerHTML=CAT[t].map(function(c){return"<option>"+c+"</option>"}).join("")}
+function open(id){$(id).classList.add("on")}
+function closeAll(){document.querySelectorAll(".sheet").forEach(function(s){s.classList.remove("on")})}
+$("prev").onclick=function(){vm--;if(vm<0){vm=11;vy--}render()};
+$("next").onclick=function(){vm++;if(vm>11){vm=0;vy++}render()};
+$("add").onclick=function(){setType("exp");$("amt").value="";$("note").value="";$("err").textContent="";$("date").value=iso(new Date());open("sAdd");setTimeout(function(){$("amt").focus()},50)};
+$("tExp").onclick=function(){setType("exp")};$("tInc").onclick=function(){setType("inc")};
+$("amt").oninput=function(){var v=this.value.replace(/\D/g,"");this.value=v?fmt(+v):""};
+$("save").onclick=function(){
+  var a=+$("amt").value.replace(/\D/g,"");
+  if(!a){$("err").textContent="ກະລຸນາໃສ່ຈຳນວນເງິນ.";return}
+  var d=$("date").value||iso(new Date());
+  tx.push({id:Date.now(),type:type,amt:a,cat:$("cat").value,note:$("note").value.trim(),date:d});
+  save();vy=+d.slice(0,4);vm=+d.slice(5,7)-1;closeAll();render();
+};
+document.querySelectorAll("[data-close]").forEach(function(b){b.onclick=closeAll});
+$("list").onclick=function(ev){
+  var b=ev.target.closest(".del");if(!b)return;
+  if(b.className.indexOf("arm")<0){b.className="del arm";b.textContent="ແຕະອີກຄັ້ງ";setTimeout(function(){if(b.isConnected){b.className="del";b.textContent="ລຶບ"}},3000);return}
+  var id=+b.getAttribute("data-id");tx=tx.filter(function(t){return t.id!==id});save();render();
+};
+$("openBk").onclick=function(){$("bk").value=JSON.stringify(tx);$("bmsg").textContent="";open("sBk")};
+$("copy").onclick=function(){
+  var ta=$("bk");ta.value=JSON.stringify(tx);
+  function ok(){$("bmsg").textContent="ສຳເນົາແລ້ວ. ວາງໄວ້ໃນ Notes ເພື່ອເກັບຮັກສາ."}
+  function fb(){ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);try{document.execCommand("copy");ok()}catch(e){$("bmsg").textContent="ກົດຄ້າງທີ່ຂໍ້ຄວາມ ແລ້ວເລືອກ “ສຳເນົາ”."}}
+  try{navigator.clipboard.writeText(ta.value).then(ok,fb)}catch(e){fb()}
+};
+$("imp").onclick=function(){
+  try{var a=JSON.parse($("bk").value);
+    if(!Array.isArray(a))throw 0;
+    var ids={};tx.forEach(function(t){ids[t.id]=1});var n=0;
+    a.forEach(function(t){if(t&&t.date&&t.amt&&(t.type==="inc"||t.type==="exp")&&!ids[t.id]){tx.push({id:t.id||Date.now()+n,type:t.type,amt:+t.amt,cat:String(t.cat||"ອື່ນໆ"),note:String(t.note||""),date:String(t.date)});n++}});
+    save();render();$("bmsg").textContent="ນຳເຂົ້າ "+n+" ລາຍການແລ້ວ."
+  }catch(e){$("bmsg").textContent="ຂໍ້ມູນບໍ່ຖືກຮູບແບບ. ວາງຂໍ້ມູນສຳຮອງທີ່ສຳເນົາໄວ້."}
+};
+var armed=0;
+$("wipe").onclick=function(){
+  if(!armed){armed=1;this.textContent="ແຕະອີກຄັ້ງເພື່ອຢືນຢັນລຶບທັງໝົດ";var s=this;setTimeout(function(){armed=0;s.textContent="ລຶບຂໍ້ມູນທັງໝົດ"},4000);return}
+  tx=[];save();armed=0;this.textContent="ລຶບຂໍ້ມູນທັງໝົດ";$("bk").value="[]";$("bmsg").textContent="ລຶບແລ້ວ.";render();
+};
+setType("exp");render();
+})();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
